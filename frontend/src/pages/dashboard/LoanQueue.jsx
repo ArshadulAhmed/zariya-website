@@ -81,14 +81,15 @@ const LoanQueue = memo(function LoanQueue() {
     const params = { page: paginationSafe.page, limit: paginationSafe.limit }
     if (filters?.status) params.status = filters.status
     if (filters?.search) params.search = filters.search
-    if (filters?.date) params.date = filters.date
+    if (filters?.dateFrom) params.dateFrom = filters.dateFrom
+    if (filters?.dateTo) params.dateTo = filters.dateTo
     const paramsKey = JSON.stringify(params)
     if (!hasFetchedRef.current || lastParamsRef.current !== paramsKey) {
       hasFetchedRef.current = true
       lastParamsRef.current = paramsKey
       dispatch(fetchLoanQueueRequests(params))
     }
-  }, [dispatch, filters?.status, filters?.search, filters?.date, paginationSafe.page, paginationSafe.limit])
+  }, [dispatch, filters?.status, filters?.search, filters?.dateFrom, filters?.dateTo, paginationSafe.page, paginationSafe.limit])
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -164,13 +165,14 @@ const LoanQueue = memo(function LoanQueue() {
       limit: paginationSafe.limit,
       ...(filters?.status ? { status: filters.status } : {}),
       ...(filters?.search ? { search: filters.search } : {}),
-      ...(filters?.date ? { date: filters.date } : {}),
+      ...(filters?.dateFrom ? { dateFrom: filters.dateFrom } : {}),
+      ...(filters?.dateTo ? { dateTo: filters.dateTo } : {}),
     }))
   }
 
   const handleResetFilters = () => {
     setSearchInput('')
-    dispatch(setFilters({ status: '', search: '', date: '' }))
+    dispatch(setFilters({ status: '', search: '', dateFrom: '', dateTo: '' }))
     dispatch(setPagination({ page: 1 }))
     hasFetchedRef.current = false
     lastParamsRef.current = ''
@@ -561,14 +563,31 @@ const LoanQueue = memo(function LoanQueue() {
               onChange={(e) => setSearchInput(e.target.value)}
             />
           </div>
-          <div className="filter-select-group">
+          <div className="filter-select-group date-range-group">
             <input
               type="date"
               className="date-input"
-              title="Filter by date overlapping expected loan window"
-              value={filters?.date || ''}
+              title="Filter from date overlapping expected loan window"
+              value={filters?.dateFrom || ''}
+              max={filters?.dateTo || undefined}
               onChange={(e) => {
-                dispatch(setFilters({ date: e.target.value }))
+                const dateFrom = e.target.value
+                const next = { dateFrom }
+                if (dateFrom && filters?.dateTo && filters.dateTo < dateFrom) {
+                  next.dateTo = dateFrom
+                }
+                dispatch(setFilters(next))
+                dispatch(setPagination({ page: 1 }))
+              }}
+            />
+            <input
+              type="date"
+              className="date-input"
+              title="Filter to date overlapping expected loan window"
+              value={filters?.dateTo || ''}
+              min={filters?.dateFrom || undefined}
+              onChange={(e) => {
+                dispatch(setFilters({ dateTo: e.target.value }))
                 dispatch(setPagination({ page: 1 }))
               }}
             />
@@ -592,7 +611,7 @@ const LoanQueue = memo(function LoanQueue() {
             type="button"
             className="btn-secondary filter-reset-btn"
             onClick={handleResetFilters}
-            disabled={!filters?.search && !filters?.date && !filters?.status && !searchInput}
+            disabled={!filters?.search && !filters?.dateFrom && !filters?.dateTo && !filters?.status && !searchInput}
           >
             Reset
           </button>

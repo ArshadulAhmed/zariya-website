@@ -9,7 +9,7 @@ const initialState = {
   error: null,
   snackbar: { open: false, message: '', severity: 'success' },
   pagination: { page: 1, limit: 15, total: 0, pages: 0 },
-  filters: { status: '', search: '', date: '' },
+  filters: { status: '', search: '', dateFrom: '', dateTo: '' },
 }
 
 const formatDate = (dateStr) => {

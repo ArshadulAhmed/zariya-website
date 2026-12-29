@@ -189,6 +189,18 @@
         box-shadow: 0 0 0 2px rgba(26, 95, 63, 0.1);
       }
     }
+
+    &.date-range-group {
+      display: flex;
+      gap: 8px;
+      flex: 0 1 340px;
+
+      .date-input {
+        flex: 1 1 150px;
+        min-width: 140px;
+        width: auto;
+      }
+    }
   }
 
   .loan-queue-actions {
