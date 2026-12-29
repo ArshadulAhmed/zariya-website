@@ -4,10 +4,11 @@ import { repaymentsAPI } from '../../services/api'
 // Async thunk to fetch daily collections
 export const fetchDailyCollections = createAsyncThunk(
   'dailyCollection/fetchDailyCollections',
-  async ({ date, page = 1, limit = 50, paymentMethod = '' }, { rejectWithValue }) => {
+  async ({ date, page = 1, limit = 50, paymentMethod = '', recordedBy = '' }, { rejectWithValue }) => {
     try {
       const params = { page, limit }
       if (paymentMethod) params.paymentMethod = paymentMethod
+      if (recordedBy) params.recordedBy = recordedBy
       const response = await repaymentsAPI.getDailyCollections(date, params)
       if (response.success) {
         return {
@@ -18,6 +19,7 @@ export const fetchDailyCollections = createAsyncThunk(
           emiCollection: response.data.emiCollection ?? 0,
           legalNoticeCollection: response.data.legalNoticeCollection ?? 0,
           collectionByMethod: response.data.collectionByMethod || {},
+          recordedByUsers: response.data.recordedByUsers || [],
           totalCount: response.data.totalCount || 0,
           pagination: response.data.pagination || { page, limit, total: 0, pages: 0 },
         }
@@ -50,6 +52,7 @@ const initialState = {
   emiCollection: 0,
   legalNoticeCollection: 0,
   collectionByMethod: {},
+  recordedByUsers: [],
   totalCount: 0,
   isLoading: false,
   isLoadingMore: false,
@@ -70,6 +73,7 @@ const dailyCollectionSlice = createSlice({
       state.emiCollection = 0
       state.legalNoticeCollection = 0
       state.collectionByMethod = {}
+      state.recordedByUsers = []
       state.totalCount = 0
       state.error = null
     },
@@ -104,6 +108,7 @@ const dailyCollectionSlice = createSlice({
         state.emiCollection = action.payload.emiCollection ?? 0
         state.legalNoticeCollection = action.payload.legalNoticeCollection ?? 0
         state.collectionByMethod = action.payload.collectionByMethod
+        state.recordedByUsers = action.payload.recordedByUsers || []
         state.totalCount = action.payload.totalCount
         state.error = null
       })
@@ -119,6 +124,7 @@ const dailyCollectionSlice = createSlice({
           state.emiCollection = 0
           state.legalNoticeCollection = 0
           state.collectionByMethod = {}
+          state.recordedByUsers = []
           state.totalCount = 0
           state.pagination = initialState.pagination
         }

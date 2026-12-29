@@ -67,10 +67,11 @@ const DailyCollectionReport = () => {
   const dispatch = useAppDispatch()
   const user = useAppSelector((state) => state.auth.user)
   const canPrintReport = hasPermission(user, P.REPORTS_DOWNLOAD_DAILY_COLLECTION_PDF)
-  const { collections, totalCollection, totalLateFee, emiCollection, legalNoticeCollection, collectionByMethod, totalCount, isLoading, isDownloading, error, date, pagination, isLoadingMore } = useAppSelector((state) => state.dailyCollection)
+  const { collections, totalCollection, totalLateFee, emiCollection, legalNoticeCollection, collectionByMethod, recordedByUsers, totalCount, isLoading, isDownloading, error, date, pagination, isLoadingMore } = useAppSelector((state) => state.dailyCollection)
   
   const [selectedDate, setSelectedDate] = useState('')
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('')
+  const [selectedRecordedBy, setSelectedRecordedBy] = useState('')
   const [summaryDrawerOpen, setSummaryDrawerOpen] = useState(false)
   const { pageRef, filterRef } = useStickyFilterBar()
   const todayLocal = getLocalDateString()
@@ -102,6 +103,7 @@ const DailyCollectionReport = () => {
 
     // Fetch first page
     setSelectedPaymentMethod('')
+    setSelectedRecordedBy('')
     setSummaryDrawerOpen(false)
     dispatch(fetchDailyCollections({ date: selectedDate, page: 1, limit: pagination?.limit || 50 }))
   }
@@ -110,7 +112,27 @@ const DailyCollectionReport = () => {
     const paymentMethod = event.target.value
     setSelectedPaymentMethod(paymentMethod)
     if (date) {
-      dispatch(fetchDailyCollections({ date, page: 1, limit: pagination?.limit || 50, paymentMethod }))
+      dispatch(fetchDailyCollections({
+        date,
+        page: 1,
+        limit: pagination?.limit || 50,
+        paymentMethod,
+        recordedBy: selectedRecordedBy,
+      }))
+    }
+  }
+
+  const handleRecordedByFilterChange = (event) => {
+    const recordedBy = event.target.value
+    setSelectedRecordedBy(recordedBy)
+    if (date) {
+      dispatch(fetchDailyCollections({
+        date,
+        page: 1,
+        limit: pagination?.limit || 50,
+        paymentMethod: selectedPaymentMethod,
+        recordedBy,
+      }))
     }
   }
 
@@ -172,8 +194,9 @@ const DailyCollectionReport = () => {
       page: (pagination.page || 1) + 1,
       limit: pagination.limit || 50,
       paymentMethod: selectedPaymentMethod,
+      recordedBy: selectedRecordedBy,
     }))
-  }, [date, pagination, isLoadingMore, isLoading, selectedPaymentMethod, dispatch])
+  }, [date, pagination, isLoadingMore, isLoading, selectedPaymentMethod, selectedRecordedBy, dispatch])
 
   useEffect(() => {
     if (!summaryDrawerOpen) return
@@ -255,6 +278,29 @@ const DailyCollectionReport = () => {
                 </select>
               </div>
             )}
+            {hasCollectionSummary && (
+              <div className="toolbar-field">
+                <label htmlFor="recordedByFilter">Recorded by</label>
+                <select
+                  id="recordedByFilter"
+                  className="toolbar-control"
+                  value={selectedRecordedBy}
+                  onChange={handleRecordedByFilterChange}
+                  disabled={isLoading}
+                >
+                  <option value="">All</option>
+                  {(recordedByUsers || []).map((user) => {
+                    const id = String(user._id || user.id || '')
+                    if (!id) return null
+                    return (
+                      <option key={id} value={id}>
+                        {user.fullName || user.username || 'N/A'}
+                      </option>
+                    )
+                  })}
+                </select>
+              </div>
+            )}
           </form>
           {hasCollectionSummary && (
             <div className="toolbar-right">
@@ -310,8 +356,8 @@ const DailyCollectionReport = () => {
           data={tableData}
           loading={isLoading && collections.length === 0}
           emptyMessage={
-            selectedPaymentMethod
-              ? 'No collections found for the selected payment method'
+            selectedPaymentMethod || selectedRecordedBy
+              ? 'No collections found for the selected filters'
               : 'No collections found for the selected date'
           }
           skeletonRowCount={5}
